@@ -2,14 +2,14 @@ name: daily-russian-number-push
 
 on:
   schedule:
-    # 北京时间 08:30 -> UTC 00:30
-    - cron: '30 0 * * *'
-    # 北京时间 09:00 -> UTC 01:00
-    - cron: '0 1 * * *'
-    # 北京时间 17:30 -> UTC 09:30
-    - cron: '30 9 * * *'
-    # 北京时间 18:00 -> UTC 10:00
-    - cron: '0 10 * * *'
+    # 莫斯科时间 08:30 (UTC+3) -> UTC 05:30
+    - cron: '30 5 * * *'
+    # 莫斯科时间 09:00 (UTC+3) -> UTC 06:00
+    - cron: '0 6 * * *'
+    # 莫斯科时间 17:30 (UTC+3) -> UTC 14:30
+    - cron: '30 14 * * *'
+    # 莫斯科时间 18:00 (UTC+3) -> UTC 15:00
+    - cron: '0 15 * * *'
 
   workflow_dispatch:
     inputs:
@@ -39,19 +39,19 @@ jobs:
             echo "BATCH=${{ github.event.inputs.batch }}" >> $GITHUB_ENV
           else
             case "${{ github.event.schedule }}" in
-              '30 0 * * *')
+              '30 5 * * *')
                 echo "MODE=question" >> $GITHUB_ENV
                 echo "BATCH=am" >> $GITHUB_ENV
                 ;;
-              '0 1 * * *')
+              '0 6 * * *')
                 echo "MODE=answer" >> $GITHUB_ENV
                 echo "BATCH=am" >> $GITHUB_ENV
                 ;;
-              '30 9 * * *')
+              '30 14 * * *')
                 echo "MODE=question" >> $GITHUB_ENV
                 echo "BATCH=pm" >> $GITHUB_ENV
                 ;;
-              '0 10 * * *')
+              '0 15 * * *')
                 echo "MODE=answer" >> $GITHUB_ENV
                 echo "BATCH=pm" >> $GITHUB_ENV
                 ;;
