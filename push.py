@@ -69,21 +69,21 @@ def chinese_number(n: int) -> str:
 
 
 def chinese_mixed(n: int) -> str:
-    """题目用的混合读数形式，如 59万7千321。"""
-    if n < 10000:
-        if n >= 1000:
-            q, r = divmod(n, 1000)
-            return f"{q}千{r}" if r else f"{q}千"
-        return str(n)
+    """题目用的混合读数形式，如 59万7千321 / 1亿2345万6789。"""
+    yi, rem_yi = divmod(n, 100_000_000)
+    wan, rem = divmod(rem_yi, 10_000)
 
-    wan, rem = divmod(n, 10000)
-    s = f"{wan}万"
+    s = ""
+    if yi:
+        s += f"{yi}亿"
+    if wan:
+        s += f"{wan}万"
     if rem:
-        qian, rest = divmod(rem, 1000)
-        if qian:
-            s += f"{qian}千"
-        if rest:
-            s += str(rest)
+        if rem >= 1000:
+            qian, rest = divmod(rem, 1000)
+            s += f"{qian}千{rest}" if rest else f"{qian}千"
+        else:
+            s += str(rem)
     return s
 
 
@@ -137,9 +137,14 @@ def russian_number(n: int) -> str:
         return "ноль"
 
     parts = []
-    millions = n // 1_000_000
+    billions = n // 1_000_000_000
+    millions = (n // 1_000_000) % 1000
     thousands = (n // 1000) % 1000
     units = n % 1000
+
+    if billions:
+        parts.append(ru_triplet(billions, False))
+        parts.append(ru_plural(billions, ("миллиард", "миллиарда", "миллиардов")))
 
     if millions:
         parts.append(ru_triplet(millions, False))
@@ -155,25 +160,50 @@ def russian_number(n: int) -> str:
     return " ".join(p for p in parts if p)
 
 
+def generate_numbers(rng: random.Random) -> list[int]:
+    """5个数字覆盖：百万、千万、亿、十亿，并随机重复一个量级。"""
+    tiers = [
+        (1_000_000, 9_999_999),          # 百万级
+        (10_000_000, 99_999_999),        # 千万级
+        (100_000_000, 999_999_999),      # 亿级
+        (1_000_000_000, 9_999_999_999),  # 十亿级
+    ]
+    chosen = tiers + [rng.choice(tiers)]
+    rng.shuffle(chosen)
+
+    numbers = []
+    for low, high in chosen:
+        n = rng.randint(low, high)
+        # 避免末尾全为0，让读数练习更有内容
+        if n % 100 == 0:
+            n += rng.randint(1, 99)
+            if n > high:
+                n = high - rng.randint(1, 99)
+        numbers.append(n)
+    return numbers
+
+
 def main() -> None:
     mode = os.environ["MODE"]       # question / answer
     batch = os.environ["BATCH"]     # am / pm
 
-    date_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    # 莫斯科时间 UTC+3
+    msk = datetime.timezone(datetime.timedelta(hours=3))
+    date_str = datetime.datetime.now(msk).strftime("%Y-%m-%d")
     seed = f"{date_str}-{batch}"
 
     rng = random.Random(seed)
-    numbers = rng.sample(range(10000, 1_000_000_000), 5)
+    numbers = generate_numbers(rng)
 
-    # 固定覆盖三种形式：纯数字、中文混合读数、俄语书写
+    # 覆盖三种形式：纯数字、中文混合读数、俄语书写
     forms = ["numeric", "mixed", "russian", "numeric", "mixed"]
     rng.shuffle(forms)
 
     time_label = {
-        ("am", "question"): "08:30 题目",
-        ("am", "answer"): "09:00 答案",
-        ("pm", "question"): "17:30 题目",
-        ("pm", "answer"): "18:00 答案",
+        ("am", "question"): "08:30 题目（莫斯科时间）",
+        ("am", "answer"): "09:00 答案（莫斯科时间）",
+        ("pm", "question"): "17:30 题目（莫斯科时间）",
+        ("pm", "answer"): "18:00 答案（莫斯科时间）",
     }[(batch, mode)]
 
     title = f"大数中俄互译练习｜{time_label}"
